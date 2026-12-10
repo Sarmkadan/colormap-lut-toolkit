@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>ColormapLutToolkit</RootNamespace>
+    <AssemblyName>ColormapLutToolkit</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsPackable>true</IsPackable>
+
+    <PackageId>ColormapLutToolkit</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Vladyslav Zaiets</Authors>
+    <Description>Scientifically correct colormaps with perceptual-uniformity checks and colour-vision-deficiency simulation.</Description>
+    <PackageTags>colormap;viridis;turbo;lut;heatmap;color;oklab;cvd</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ColormapLutToolkit.Tests" />
+  </ItemGroup>
+
+</Project>

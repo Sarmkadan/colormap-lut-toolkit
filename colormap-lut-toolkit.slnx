@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/colormap-lut-toolkit/ColormapLutToolkit.csproj" />
+    <Project Path="src/colormap-lut-toolkit.Skia/ColormapLutToolkit.Skia.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/SwatchSheet/SwatchSheet.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/colormap-lut-toolkit.Tests/ColormapLutToolkit.Tests.csproj" />
+  </Folder>
+</Solution>
