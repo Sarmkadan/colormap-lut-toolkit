@@ -10,6 +10,9 @@ public sealed class ColormapRegistry
 {
     private readonly ConcurrentDictionary<string, Colormap> _maps = new(StringComparer.OrdinalIgnoreCase);
 
+    // Reversed instances keyed by base name; the source reference is kept so an overwritten base map is never served stale.
+    private readonly ConcurrentDictionary<string, (Colormap Source, Colormap Reversed)> _reversed = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>
     /// Gets a shared registry pre-populated with <see cref="Colormaps.All"/>.
     /// </summary>
@@ -56,6 +59,10 @@ public sealed class ColormapRegistry
     /// <summary>
     /// Tries to find a colormap by name; <c>name_r</c> yields the reversed map.
     /// </summary>
+    /// <remarks>
+    /// An exact registered name (including one ending in <c>_r</c>) takes precedence over the reversed form of a shorter name.
+    /// Reversed maps are cached per base map, so repeated lookups of the same name return the same instance until the base map is overwritten.
+    /// </remarks>
     public bool TryGet(string name, [NotNullWhen(true)] out Colormap? colormap)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -66,7 +73,7 @@ public sealed class ColormapRegistry
 
         if (name.EndsWith("_r", StringComparison.OrdinalIgnoreCase) && _maps.TryGetValue(name[..^2], out var baseMap))
         {
-            colormap = baseMap.Reversed();
+            colormap = GetReversed(baseMap);
             return true;
         }
 
@@ -80,4 +87,11 @@ public sealed class ColormapRegistry
     /// <exception cref="KeyNotFoundException">No colormap with this name is registered.</exception>
     public Colormap Get(string name) =>
         TryGet(name, out var map) ? map : throw new KeyNotFoundException($"Unknown colormap '{name}'.");
+
+    private Colormap GetReversed(Colormap source) =>
+        _reversed.AddOrUpdate(
+            source.Name,
+            static (_, src) => (src, src.Reversed()),
+            static (_, existing, src) => ReferenceEquals(existing.Source, src) ? existing : (src, src.Reversed()),
+            source).Reversed;
 }

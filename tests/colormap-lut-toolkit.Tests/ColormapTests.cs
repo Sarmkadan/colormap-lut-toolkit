@@ -116,4 +116,70 @@ public class ColormapTests
         Assert.Single(registry.Names);
         Assert.Equal(0xFF00FF00u, registry.Get("mine").MapArgb(1));
     }
+
+    [Fact]
+    public void Registry_ReversedLookup_ReturnsSameInstanceEachTime()
+    {
+        var registry = ColormapRegistry.CreateWithBuiltIns();
+        Assert.True(registry.TryGet("viridis_r", out var first));
+        Assert.True(registry.TryGet("viridis_r", out var second));
+        Assert.Same(first, second);
+    }
+
+    [Fact]
+    public void Registry_ReversedLookup_ReflectsOverwrittenBaseMap()
+    {
+        var registry = new ColormapRegistry();
+        registry.Register(ControlPointColormap.FromHex("y", ColormapKind.Sequential, "#000000", "#ff0000"));
+        var before = registry.Get("y_r");
+
+        registry.Register(ControlPointColormap.FromHex("y", ColormapKind.Sequential, "#000000", "#00ff00"), overwrite: true);
+        var after = registry.Get("y_r");
+
+        Assert.NotSame(before, after);
+        Assert.Equal(0xFF00FF00u, after.MapArgb(0));
+        Assert.Same(after, registry.Get("y_r"));
+    }
+
+    [Fact]
+    public void Registry_LiteralNameEndingInR_TakesPrecedenceOverReversedLookup()
+    {
+        var registry = new ColormapRegistry();
+        registry.Register(ControlPointColormap.FromHex("foo", ColormapKind.Sequential, "#000000", "#ff0000"));
+        var literal = ControlPointColormap.FromHex("foo_r", ColormapKind.Sequential, "#0000ff", "#ffffff");
+        registry.Register(literal);
+
+        Assert.Same(literal, registry.Get("foo_r"));
+        Assert.Same(literal, registry.Get("FOO_R"));
+        Assert.Equal(2, registry.Names.Count);
+    }
+
+    [Fact]
+    public void Registry_RegisteredLowerCaseName_ResolvesUpperCaseReversedLookup()
+    {
+        var registry = new ColormapRegistry();
+        registry.Register(ControlPointColormap.FromHex("x", ColormapKind.Sequential, "#000000", "#ff0000"));
+
+        Assert.True(registry.TryGet("X_R", out var reversed));
+        Assert.Equal("x_r", reversed.Name);
+        Assert.Equal(registry.Get("x").MapArgb(1), reversed.MapArgb(0));
+        Assert.Same(reversed, registry.Get("x_r"));
+    }
+
+    [Fact]
+    public void Lut_ConcurrentFirstAccess_YieldsSingleInstance()
+    {
+        var luts = new Lut1D[64];
+        Parallel.For(0, luts.Length, i => luts[i] = Colormaps.Viridis.Lut);
+        Assert.All(luts, lut => Assert.Same(luts[0], lut));
+    }
+
+    [Fact]
+    public void Lut_ConcurrentFirstAccess_OnFreshInstance_YieldsSingleInstance()
+    {
+        var map = Colormaps.Viridis.Reversed();
+        var luts = new Lut1D[64];
+        Parallel.For(0, luts.Length, i => luts[i] = map.Lut);
+        Assert.All(luts, lut => Assert.Same(luts[0], lut));
+    }
 }

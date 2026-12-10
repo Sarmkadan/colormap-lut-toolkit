@@ -35,7 +35,23 @@ public abstract class Colormap
     /// <summary>
     /// Gets a cached 4096-entry LUT used by bulk mapping.
     /// </summary>
-    public Lut1D Lut => _lut ??= new Lut1D(this, DefaultLutSize);
+    /// <remarks>
+    /// Built on first access and thread-safe. Concurrent first callers may each build a table, but only one is retained and all callers receive it.
+    /// </remarks>
+    public Lut1D Lut
+    {
+        get
+        {
+            var lut = Volatile.Read(ref _lut);
+            if (lut is not null)
+            {
+                return lut;
+            }
+
+            var built = new Lut1D(this, DefaultLutSize);
+            return Interlocked.CompareExchange(ref _lut, built, null) ?? built;
+        }
+    }
 
     /// <summary>
     /// Maps a value to a colour. Values outside [0, 1] are clamped (or wrapped for cyclic maps); NaN maps to black.
