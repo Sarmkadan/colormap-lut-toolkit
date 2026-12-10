@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>ColormapLutToolkit.Skia</RootNamespace>
+    <AssemblyName>ColormapLutToolkit.Skia</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsPackable>true</IsPackable>
+
+    <PackageId>ColormapLutToolkit.Skia</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Vladyslav Zaiets</Authors>
+    <Description>SkiaSharp shader integration for ColormapLutToolkit.</Description>
+    <PackageTags>colormap;skiasharp;shader;heatmap</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" Version="3.116.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\colormap-lut-toolkit\ColormapLutToolkit.csproj" />
+  </ItemGroup>
+
+</Project>
