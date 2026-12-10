@@ -26,24 +26,22 @@ public static class Colormaps
         [0.5433401826748754, 0.7539604599784036, 3.110799939717086, -28.51885465332158, 60.13984767418263, -54.07218655560067, 18.19190778539828]);
 
     /// <summary>
-    /// Magma (matplotlib). Polynomial fit of the published table.
+    /// Magma (matplotlib). 17-point control-point approximation of the published table, interpolated in OKLab.
     /// </summary>
-    public static Colormap Magma { get; } = new PolynomialColormap(
+    public static Colormap Magma { get; } = ControlPointColormap.FromHex(
         "magma",
         ColormapKind.Sequential,
-        [-0.002136485053939582, 0.2516605407371642, 8.353717279216625, -27.66873308576866, 52.17613981234068, -50.76852536473588, 18.65570506591883],
-        [-0.000749655052795221, 0.6775232436837668, -3.577719514958484, 14.26473078096533, -27.94360607168351, 29.04658282127291, -11.48977351997711],
-        [-0.005386127855323933, 2.494026599312351, 0.3144679030132573, -13.64921318813922, 12.94416944238394, 4.23415299384598, -5.601961508734096]);
+        "#000004", "#0a0822", "#1d1147", "#36106b", "#51127c", "#6a1c81", "#832681", "#9c2e7f", "#b73779",
+        "#cf4070", "#e55064", "#f4695c", "#fb8761", "#fea571", "#fec287", "#fde0a1", "#fcfdbf");
 
     /// <summary>
-    /// Inferno (matplotlib). Polynomial fit of the published table.
+    /// Inferno (matplotlib). 17-point control-point approximation of the published table, interpolated in OKLab.
     /// </summary>
-    public static Colormap Inferno { get; } = new PolynomialColormap(
+    public static Colormap Inferno { get; } = ControlPointColormap.FromHex(
         "inferno",
         ColormapKind.Sequential,
-        [0.0002189403691192265, 0.1065134194856116, 11.60249308247187, -41.70399613139459, 77.162935699427, -71.31942824499214, 25.13112622477341],
-        [0.001651004631001012, 0.5639564367884091, -3.972853965665698, 17.43639888205313, -33.40235894210092, 32.62606426397723, -12.24266895238567],
-        [-0.01948089843709184, 3.932712388889277, -15.9423941062914, 44.35414519872813, -81.80730925738993, 73.20951985803202, -23.07032500287172]);
+        "#000004", "#0b0724", "#210c4a", "#3d0965", "#57106e", "#71196e", "#8a226a", "#a32c61", "#bc3754",
+        "#d04545", "#e35933", "#f1711f", "#f98c0a", "#fcaa0f", "#f9c932", "#f2e865", "#fcffa4");
 
     /// <summary>
     /// Cividis (Nuñez, Anderton and Renslow, 2018): optimised for colour-vision deficiency. Control-point approximation interpolated in OKLab.

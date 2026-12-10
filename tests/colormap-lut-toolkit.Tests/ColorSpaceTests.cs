@@ -88,6 +88,23 @@ public class ColorSpaceTests
         Assert.InRange(Cam02Ucs.DeltaE(a, b), 0.01, 2);
     }
 
+    // Reference values: colorspacious 1.1.2, cspace_convert(rgb, "sRGB1", "CAM02-UCS"), rounded to 4 d.p.
+    [Theory]
+    [InlineData("#000000", 0.0, 0.0, 0.0)]
+    [InlineData("#000004", 0.8474, -1.4512, -7.0366)]
+    [InlineData("#1b0c41", 11.7371, 4.2683, -18.7803)]
+    [InlineData("#808080", 56.2288, -1.2648, -0.7618)]
+    [InlineData("#ff0000", 60.0482, 38.6894, 24.3194)]
+    [InlineData("#ffffff", 99.9987, -1.9120, -1.1514)]
+    public void Cam02Ucs_MatchesColorspaciousReference(string hex, double j, double a, double b)
+    {
+        const double tolerance = 0.05;
+        var actual = Cam02Ucs.FromRgb(Rgb.FromHex(hex));
+        Assert.InRange(actual.J, j - tolerance, j + tolerance);
+        Assert.InRange(actual.A, a - tolerance, a + tolerance);
+        Assert.InRange(actual.B, b - tolerance, b + tolerance);
+    }
+
     [Theory]
     [InlineData("#440154")]
     [InlineData("fde725")]

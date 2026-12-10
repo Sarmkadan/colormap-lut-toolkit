@@ -19,6 +19,15 @@ public class UniformityAnalyzerTests
         Assert.True(report.LightnessRange > 40);
     }
 
+    [Theory]
+    [InlineData("magma")]
+    [InlineData("inferno")]
+    public void SequentialMaps_HaveUniformSteps(string name)
+    {
+        var report = UniformityAnalyzer.Analyze(ColormapRegistry.Default.Get(name));
+        Assert.True(report.DeltaECoefficientOfVariation < 0.2, $"CV was {report.DeltaECoefficientOfVariation:F3}");
+    }
+
     [Fact]
     public void Turbo_IsNotLightnessMonotonic()
     {

@@ -76,8 +76,8 @@ dotnet run --project samples/SwatchSheet -- swatches.png
 
 ## Accuracy notes
 
-- `viridis`, `plasma`, `magma` and `inferno` use 6th-degree polynomial fits of the matplotlib tables (max error about 1-2%); `turbo` uses Google's official polynomial approximation.
-- `cividis` is a 10-point control-point approximation interpolated in OKLab.
+- `viridis` and `plasma` use 6th-degree polynomial fits of the matplotlib tables (max error about 1-2%); `turbo` uses Google's official polynomial approximation.
+- `magma`, `inferno` and `cividis` are control-point approximations interpolated in OKLab (17 points for magma and inferno).
 - CVD severities between 0 and 1 blend linearly between identity and the full dichromat matrix rather than using Machado's per-severity tables.
 
 ## Roadmap
