@@ -38,6 +38,11 @@ public sealed class ControlPointColormap : Colormap
                 throw new ArgumentException("Control point positions must be finite and strictly increasing.", nameof(points));
             }
 
+            if (!double.IsFinite(color.R) || !double.IsFinite(color.G) || !double.IsFinite(color.B))
+            {
+                throw new ArgumentException("Control point colours must be finite.", nameof(points));
+            }
+
             _positions[i] = pos;
             _colors[i] = ColorSpace.ToOkLab(color.Clamp());
         }
@@ -45,6 +50,17 @@ public sealed class ControlPointColormap : Colormap
         if (Math.Abs(_positions[0]) > 1e-12 || Math.Abs(_positions[^1] - 1) > 1e-12)
         {
             throw new ArgumentException("Control points must span exactly [0, 1].", nameof(points));
+        }
+
+        // Snap the endpoints so Evaluate's binary search always lands on them exactly for t = 0 and t = 1.
+        _positions[0] = 0.0;
+        _positions[^1] = 1.0;
+        for (var i = 1; i < _positions.Length; i++)
+        {
+            if (_positions[i] <= _positions[i - 1])
+            {
+                throw new ArgumentException("Control points must span exactly [0, 1].", nameof(points));
+            }
         }
     }
 

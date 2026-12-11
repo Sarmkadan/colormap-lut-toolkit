@@ -95,6 +95,42 @@ public class ColormapTests
     }
 
     [Fact]
+    public void ControlPoint_AccumulatedPositions_DoNotCrashAtEndpoints()
+    {
+        var points = new List<(double Position, Rgb Color)>();
+        var p = 0.0;
+        for (var i = 0; i <= 10; i++)
+        {
+            points.Add((p, new Rgb(i / 10.0, 0.2, 1 - i / 10.0)));
+            p += 0.1;
+        }
+
+        Assert.NotEqual(1.0, points[^1].Position);
+        var map = new ControlPointColormap("accum", ColormapKind.Sequential, points);
+
+        var last = new ControlPointColormap("ref", ColormapKind.Sequential, [(0.0, points[^1].Color), (1.0, points[^1].Color)]);
+        var first = new ControlPointColormap("ref", ColormapKind.Sequential, [(0.0, points[0].Color), (1.0, points[0].Color)]);
+        Assert.Equal(last.MapArgb(0.0), map.MapArgb(1.0));
+        Assert.Equal(first.MapArgb(0.0), map.MapArgb(0.0));
+        _ = map.ToLut(256);
+    }
+
+    [Fact]
+    public void ControlPoint_NearZeroStart_IsSnapped()
+    {
+        var map = new ControlPointColormap("snap", ColormapKind.Sequential, [(1e-13, new Rgb(0, 0, 0)), (1.0, new Rgb(1, 1, 1))]);
+
+        Assert.Equal(0xFF000000u, map.MapArgb(0));
+    }
+
+    [Fact]
+    public void ControlPoint_NonFiniteColour_Throws()
+    {
+        Assert.Throws<ArgumentException>(() => new ControlPointColormap("nan", ColormapKind.Sequential, [new Rgb(double.NaN, 0, 0), new Rgb(1, 1, 1)]));
+        Assert.Throws<ArgumentException>(() => new ControlPointColormap("inf", ColormapKind.Sequential, [new Rgb(0, double.PositiveInfinity, 0), new Rgb(1, 1, 1)]));
+    }
+
+    [Fact]
     public void Registry_LooksUpCaseInsensitivelyAndResolvesReversed()
     {
         var registry = ColormapRegistry.CreateWithBuiltIns();
