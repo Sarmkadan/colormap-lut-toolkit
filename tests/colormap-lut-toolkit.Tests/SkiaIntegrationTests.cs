@@ -39,6 +39,59 @@ public class SkiaIntegrationTests
         Assert.Throws<ArgumentException>(() => Colormaps.Magma.ToSkiaBitmap(new float[5], 2));
     }
 
+    [Theory]
+    [InlineData(1f, 1f)]
+    [InlineData(2f, 1f)]
+    [InlineData(float.NaN, 1f)]
+    [InlineData(0f, float.PositiveInfinity)]
+    public void ToSkiaBitmap_InvalidRange_ThrowsArgumentException(float min, float max)
+    {
+        float[] values = [0.5f];
+        var ex = Assert.Throws<ArgumentException>(() => Colormaps.Magma.ToSkiaBitmap(values, 1, min, max));
+        Assert.Equal("max", ex.ParamName);
+    }
+
+    [Fact]
+    public void ToSkiaBitmap_DoesNotAllocateManagedPixelBuffer()
+    {
+        var values = new float[512 * 512];
+        for (var i = 0; i < values.Length; i++)
+        {
+            values[i] = i / (float)values.Length;
+        }
+
+        // Warm up so one-time setup (LUT construction, JIT) is not measured.
+        Colormaps.Viridis.ToSkiaBitmap(values, 512).Dispose();
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        using var bitmap = Colormaps.Viridis.ToSkiaBitmap(values, 512);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.True(allocated < 512 * 512, $"Allocated {allocated} managed bytes.");
+    }
+
+    [Fact]
+    public void ToSkiaBitmap_LargeImage_MatchesLut()
+    {
+        const int width = 300;
+        const int height = 200;
+        var values = new float[width * height];
+        for (var i = 0; i < values.Length; i++)
+        {
+            values[i] = i / (float)values.Length;
+        }
+
+        using var bitmap = Colormaps.Viridis.ToSkiaBitmap(values, width);
+        Assert.Equal(height, bitmap.Height);
+
+        (int x, int y)[] points = [(0, 0), (299, 0), (150, 100), (7, 199), (288, 57)];
+        foreach (var (x, y) in points)
+        {
+            var value = values[y * width + x];
+            Assert.Equal(new SKColor(Colormaps.Viridis.Lut.Map(value)), bitmap.GetPixel(x, y));
+        }
+    }
+
     private static void AssertClose(Rgb expected, SKColor actual)
     {
         Assert.InRange(Math.Abs(Rgb.ToByte(expected.R) - actual.Red), 0, 3);

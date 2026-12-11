@@ -56,12 +56,42 @@ public static class SkiaColormapExtensions
             throw new ArgumentException("Value count must be a positive multiple of width.", nameof(values));
         }
 
+        if (!float.IsFinite(min) || !float.IsFinite(max) || max <= min)
+        {
+            throw new ArgumentException("The value range must be finite with max > min.", nameof(max));
+        }
+
         var height = values.Length / width;
         var bitmap = new SKBitmap(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Unpremul));
-        var pixels = new uint[values.Length];
-        colormap.Map(values, pixels, min, max);
-        var span = bitmap.GetPixelSpan();
-        System.Runtime.InteropServices.MemoryMarshal.AsBytes(pixels.AsSpan()).CopyTo(span);
-        return bitmap;
+        try
+        {
+            var span = bitmap.GetPixelSpan();
+            if (span.Length != (long)values.Length * 4)
+            {
+                throw new InvalidOperationException($"Could not allocate a {width}x{height} bitmap.");
+            }
+
+            if (BitConverter.IsLittleEndian)
+            {
+                // 0xAARRGGBB as a little-endian uint is the BGRA byte order of Bgra8888.
+                colormap.Map(values, System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(span), min, max);
+            }
+            else
+            {
+                var argb = new uint[values.Length];
+                colormap.Map(values, argb, min, max);
+                for (var i = 0; i < argb.Length; i++)
+                {
+                    System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(span.Slice(i * 4), argb[i]);
+                }
+            }
+
+            return bitmap;
+        }
+        catch
+        {
+            bitmap.Dispose();
+            throw;
+        }
     }
 }
