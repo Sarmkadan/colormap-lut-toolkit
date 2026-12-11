@@ -79,16 +79,18 @@ public static class ColorSpace
     /// </summary>
     public static Rgb OkLabToLinear(OkLab c)
     {
-        var l = c.L + (0.3963377774 * c.A) + (0.2158037573 * c.B);
-        var m = c.L - (0.1055613458 * c.A) - (0.0638541728 * c.B);
-        var s = c.L - (0.0894841775 * c.A) - (1.2914855480 * c.B);
+        // Exact inverses of the forward matrices above, to 12 d.p. Ottosson's published 10-digit inverse
+        // is only accurate to about 5e-8 (its implicit L coefficients are 1), which breaks 1e-9 round-trips.
+        var l = (0.999999998451 * c.L) + (0.396337792174 * c.A) + (0.215803758061 * c.B);
+        var m = (1.000000008882 * c.L) - (0.105561342324 * c.A) - (0.063854174772 * c.B);
+        var s = (1.000000054672 * c.L) - (0.089484182095 * c.A) - (1.291485537864 * c.B);
         l = l * l * l;
         m = m * m * m;
         s = s * s * s;
         return new Rgb(
-            (4.0767416621 * l) - (3.3077115913 * m) + (0.2309699292 * s),
-            (-1.2684380046 * l) + (2.6097574011 * m) - (0.3413193965 * s),
-            (-0.0041960863 * l) - (0.7034186147 * m) + (1.7076147010 * s));
+            (4.076741661348 * l) - (3.307711590408 * m) + (0.230969928729 * s),
+            (-1.268438004092 * l) + (2.609757400663 * m) - (0.341319396310 * s),
+            (-0.004196086542 * l) - (0.703418614459 * m) + (1.707614700931 * s));
     }
 
     /// <summary>
