@@ -23,6 +23,72 @@ public class SkiaIntegrationTests
     }
 
     [Fact]
+    public void ToSkiaShader_RepeatTileMode_RepeatsHorizontally()
+    {
+        using var bitmap = new SKBitmap(300, 4);
+        using (var canvas = new SKCanvas(bitmap))
+        using (var shader = Colormaps.Viridis.ToSkiaShader(new SKPoint(0, 0), new SKPoint(100, 0), 256, SKShaderTileMode.Repeat))
+        using (var paint = new SKPaint { Shader = shader })
+        {
+            canvas.DrawRect(0, 0, 300, 4, paint);
+        }
+
+        // Period is 100 px: x = 50 and x = 150 and x = 250 all sample t = 0.505; x = 199 samples t = 0.995.
+        AssertClose(Colormaps.Viridis.Map(50.5 / 100), bitmap.GetPixel(50, 2));
+        AssertClose(Colormaps.Viridis.Map(50.5 / 100), bitmap.GetPixel(150, 2));
+        AssertClose(Colormaps.Viridis.Map(50.5 / 100), bitmap.GetPixel(250, 2));
+        AssertClose(Colormaps.Viridis.Map(99.5 / 100), bitmap.GetPixel(99, 2));
+        AssertClose(Colormaps.Viridis.Map(99.5 / 100), bitmap.GetPixel(199, 2));
+    }
+
+    [Fact]
+    public void ToSkiaShader_RepeatTileMode_RepeatsVertically()
+    {
+        using var bitmap = new SKBitmap(4, 300);
+        using (var canvas = new SKCanvas(bitmap))
+        using (var shader = Colormaps.Viridis.ToSkiaShader(new SKPoint(0, 0), new SKPoint(0, 100), 256, SKShaderTileMode.Repeat))
+        using (var paint = new SKPaint { Shader = shader })
+        {
+            canvas.DrawRect(0, 0, 4, 300, paint);
+        }
+
+        // Period is 100 px along y: y = 50, 150 and 250 all sample t = 0.505; y = 199 samples t = 0.995.
+        AssertClose(Colormaps.Viridis.Map(50.5 / 100), bitmap.GetPixel(1, 50));
+        AssertClose(Colormaps.Viridis.Map(50.5 / 100), bitmap.GetPixel(1, 150));
+        AssertClose(Colormaps.Viridis.Map(50.5 / 100), bitmap.GetPixel(1, 250));
+        AssertClose(Colormaps.Viridis.Map(99.5 / 100), bitmap.GetPixel(1, 199));
+    }
+
+    [Fact]
+    public void ToSkiaBitmap_NonZeroRange_MapsRelativeToMinAndMax()
+    {
+        float[] values = [10f, 20f, 15f, 12.5f];
+        using var bitmap = Colormaps.Viridis.ToSkiaBitmap(values, 2, 10f, 20f);
+
+        AssertClose(Colormaps.Viridis.Map(0), bitmap.GetPixel(0, 0));
+        AssertClose(Colormaps.Viridis.Map(1), bitmap.GetPixel(1, 0));
+        AssertClose(Colormaps.Viridis.Map(0.5), bitmap.GetPixel(0, 1));
+        AssertClose(Colormaps.Viridis.Map(0.25), bitmap.GetPixel(1, 1));
+    }
+
+    [Theory]
+    [InlineData(1025)]
+    [InlineData(int.MaxValue)]
+    public void ToSkiaShader_StopsAboveLimit_ThrowsArgumentOutOfRange(int stops)
+    {
+        var ex = Assert.Throws<ArgumentOutOfRangeException>(() =>
+            Colormaps.Viridis.ToSkiaShader(new SKPoint(0, 0), new SKPoint(1, 0), stops));
+        Assert.Equal("stops", ex.ParamName);
+    }
+
+    [Fact]
+    public void ToSkiaShader_StopsAtLimit_Succeeds()
+    {
+        using var shader = Colormaps.Viridis.ToSkiaShader(new SKPoint(0, 0), new SKPoint(1, 0), 1024);
+        Assert.NotNull(shader);
+    }
+
+    [Fact]
     public void ToSkiaBitmap_WritesMappedPixels()
     {
         float[] values = [0f, 1f, 0.5f, float.NaN];
