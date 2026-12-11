@@ -42,24 +42,62 @@ public readonly record struct Rgb(double R, double G, double B)
     public static Rgb FromBytes(byte r, byte g, byte b) => new(r / 255.0, g / 255.0, b / 255.0);
 
     /// <summary>
-    /// Parses a <c>#RRGGBB</c> or <c>RRGGBB</c> hex string.
+    /// Parses a <c>#RGB</c>, <c>RGB</c>, <c>#RRGGBB</c> or <c>RRGGBB</c> hex string, ignoring surrounding whitespace.
+    /// Each short-form digit is doubled (<c>#abc</c> is <c>#aabbcc</c>). Alpha forms (4 or 8 digits) are not accepted.
     /// </summary>
-    /// <exception cref="FormatException">The string is not a valid six-digit hex colour.</exception>
+    /// <param name="hex">The text to parse.</param>
+    /// <param name="color">When this method returns <see langword="true"/>, the parsed colour; otherwise the default value.</param>
+    /// <returns><see langword="true"/> if the text is a valid hex colour; otherwise <see langword="false"/>.</returns>
+    public static bool TryFromHex(ReadOnlySpan<char> hex, out Rgb color)
+    {
+        color = default;
+        var digits = hex.Trim();
+        if (digits.Length > 0 && digits[0] == '#')
+        {
+            digits = digits[1..];
+        }
+
+        if (digits.Length != 3 && digits.Length != 6)
+        {
+            return false;
+        }
+
+        foreach (var c in digits)
+        {
+            if (!char.IsAsciiHexDigit(c))
+            {
+                return false;
+            }
+        }
+
+        var packed = uint.Parse(digits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
+        if (digits.Length == 3)
+        {
+            var r = (packed >> 8) & 0xF;
+            var g = (packed >> 4) & 0xF;
+            var b = packed & 0xF;
+            packed = (r * 0x11u << 16) | (g * 0x11u << 8) | (b * 0x11u);
+        }
+
+        color = FromArgb(packed);
+        return true;
+    }
+
+    /// <summary>
+    /// Parses a <c>#RGB</c>, <c>RGB</c>, <c>#RRGGBB</c> or <c>RRGGBB</c> hex string.
+    /// </summary>
+    /// <param name="hex">The text to parse; must not be <see langword="null"/>.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="hex"/> is <see langword="null"/>.</exception>
+    /// <exception cref="FormatException">The string is not a valid #RGB or #RRGGBB colour.</exception>
     public static Rgb FromHex(string hex)
     {
         ArgumentNullException.ThrowIfNull(hex);
-        var span = hex.AsSpan().Trim();
-        if (span.StartsWith("#"))
+        if (!TryFromHex(hex, out var color))
         {
-            span = span[1..];
+            throw new FormatException($"'{hex}' is not a valid #RGB or #RRGGBB colour.");
         }
 
-        if (span.Length != 6 || !uint.TryParse(span, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var value))
-        {
-            throw new FormatException($"'{hex}' is not a valid #RRGGBB colour.");
-        }
-
-        return FromArgb(value);
+        return color;
     }
 
     /// <summary>

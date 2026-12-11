@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using ColormapLutToolkit;
 
 namespace ColormapLutToolkit.Tests;
@@ -122,6 +123,54 @@ public class ColorSpaceTests
     public void Rgb_FromHex_InvalidInput_Throws(string hex)
     {
         Assert.Throws<FormatException>(() => Rgb.FromHex(hex));
+    }
+
+    [Theory]
+    [InlineData("# 12abc")]
+    [InlineData("#  ff00")]
+    [InlineData("#12 4ab")]
+    [InlineData("##123456")]
+    [InlineData("#12345678")]
+    [InlineData("#1234")]
+    [InlineData("0x1234")]
+    public void Rgb_FromHex_InnerWhitespaceOrJunk_Throws(string hex)
+    {
+        Assert.Throws<FormatException>(() => Rgb.FromHex(hex));
+        Assert.False(Rgb.TryFromHex(hex, out _));
+    }
+
+    [Theory]
+    [InlineData("#abc", 0xFFAABBCCu)]
+    [InlineData("F0a", 0xFFFF00AAu)]
+    [InlineData(" #000 ", 0xFF000000u)]
+    public void Rgb_FromHex_Shorthand_Expands(string hex, uint expected)
+    {
+        Assert.Equal(expected, Rgb.FromHex(hex).ToArgb());
+    }
+
+    [Fact]
+    public void Rgb_TryFromHex_Fuzz_AgreesWithRegex()
+    {
+        const string alphabet = "#0123456789abcdefABCDEFgxX+- \t";
+        var pattern = new Regex(@"^[ \t]*#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})[ \t]*$");
+        var random = new Random(20240);
+        for (var i = 0; i < 5000; i++)
+        {
+            var chars = new char[random.Next(0, 10)];
+            for (var j = 0; j < chars.Length; j++)
+            {
+                chars[j] = alphabet[random.Next(alphabet.Length)];
+            }
+
+            var s = new string(chars);
+            var ok = Rgb.TryFromHex(s, out _);
+            Assert.Equal(pattern.IsMatch(s), ok);
+
+            if (!ok)
+            {
+                Assert.Throws<FormatException>(() => Rgb.FromHex(s));
+            }
+        }
     }
 
     [Fact]
