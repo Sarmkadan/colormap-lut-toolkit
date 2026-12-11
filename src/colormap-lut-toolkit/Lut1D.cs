@@ -87,6 +87,12 @@ public sealed class Lut1D
         var last = _entries.Length - 1;
         var scale = last / (max - min);
         var offset = (-min * scale) + 0.5f;
+        if (!float.IsFinite(max - min) || !float.IsFinite(scale) || !float.IsFinite(offset))
+        {
+            MapScalarDouble(values, destination, min, max);
+            return;
+        }
+
         var i = 0;
 
         if (Vector.IsHardwareAccelerated && values.Length >= Vector<float>.Count)
@@ -126,6 +132,25 @@ public sealed class Lut1D
             }
 
             var s = Math.Clamp((x * scale) + offset, 0f, last);
+            destination[i] = _entries[(int)s];
+        }
+    }
+
+    private void MapScalarDouble(ReadOnlySpan<float> values, Span<uint> destination, double min, double max)
+    {
+        var last = _entries.Length - 1;
+        var scale = last / ((double)max - min);
+        var offset = (-min * scale) + 0.5;
+        for (var i = 0; i < values.Length; i++)
+        {
+            var x = values[i];
+            if (float.IsNaN(x))
+            {
+                destination[i] = NanColor;
+                continue;
+            }
+
+            var s = Math.Clamp((x * scale) + offset, 0.0, last);
             destination[i] = _entries[(int)s];
         }
     }
