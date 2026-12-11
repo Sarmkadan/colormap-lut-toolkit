@@ -68,16 +68,20 @@ public sealed record UniformityReport
 /// </summary>
 public static class UniformityAnalyzer
 {
+    /// <summary>Largest supported sample count.</summary>
+    public const int MaxSamples = 65536;
+
     /// <summary>
     /// Analyses a colormap with <paramref name="samples"/> evenly spaced samples.
     /// </summary>
     /// <param name="colormap">The colormap.</param>
-    /// <param name="samples">Number of samples (at least 3).</param>
+    /// <param name="samples">Number of samples, between 3 and <see cref="MaxSamples"/> inclusive.</param>
     /// <param name="tolerance">Lightness changes smaller than this (in J') are ignored when checking monotonicity.</param>
     public static UniformityReport Analyze(Colormap colormap, int samples = 256, double tolerance = 0.05)
     {
         ArgumentNullException.ThrowIfNull(colormap);
         ArgumentOutOfRangeException.ThrowIfLessThan(samples, 3);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(samples, MaxSamples);
         ArgumentOutOfRangeException.ThrowIfNegative(tolerance);
 
         var ucs = colormap.Sample(samples).Select(Cam02Ucs.FromRgb).ToArray();

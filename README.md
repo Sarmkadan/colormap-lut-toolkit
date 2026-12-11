@@ -10,7 +10,7 @@ Scientifically correct colormaps for .NET - viridis, cividis, turbo, diverging a
 - **Bulk mapping:** `Map(ReadOnlySpan<float>, Span<uint>)` with a `System.Numerics.Vector<T>` path, value range rescaling and NaN handling.
 - **Colour spaces:** sRGB, linear RGB, CIE XYZ, OKLab, CAM02-UCS (CIECAM02 with matplotlib/colorspacious viewing conditions).
 - **CVD simulation:** protan, deutan, tritan via the Machado et al. (2009) matrices, with adjustable severity.
-- **Uniformity analysis:** lightness monotonicity (sequential and diverging criteria), delta-E' step statistics, cyclic endpoint closure.
+- **Uniformity analysis:** lightness monotonicity (sequential and diverging criteria), delta-E' step statistics, cyclic endpoint closure. The `samples` argument is limited to 3 to `UniformityAnalyzer.MaxSamples` (65536); larger values throw `ArgumentOutOfRangeException`.
 - **SkiaSharp:** `ToSkiaShader()` and `ToSkiaBitmap()` in the `ColormapLutToolkit.Skia` package.
 
 ## Why
