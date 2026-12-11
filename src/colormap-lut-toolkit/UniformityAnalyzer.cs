@@ -41,7 +41,7 @@ public sealed record UniformityReport
     /// <summary>Gets a value indicating whether each half is monotonic in opposite directions (the diverging-map criterion).</summary>
     public required bool IsDivergingMonotonic { get; init; }
 
-    /// <summary>Gets the number of steps whose lightness change opposes the overall trend.</summary>
+    /// <summary>Gets the number of excursions against the overall trend whose drop from the running extremum exceeds the tolerance (a slow drift counts once).</summary>
     public required int LightnessReversals { get; init; }
 
     /// <summary>Gets the total lightness range (max J' minus min J').</summary>
@@ -129,15 +129,34 @@ public static class UniformityAnalyzer
             : net > 0 ? LightnessTrend.Increasing : LightnessTrend.Decreasing;
     }
 
-    private static int CountReversals(double[] l, int start, int end, LightnessTrend trend, double tolerance)
+    internal static int CountReversals(double[] l, int start, int end, LightnessTrend trend, double tolerance)
     {
+        // Work in trend-aligned units so "along the trend" is always "larger".
         var sign = trend == LightnessTrend.Increasing ? 1.0 : -1.0;
+        var extremum = sign * l[start];
+        var armed = true;
         var count = 0;
         for (var i = start + 1; i < end; i++)
         {
-            if ((l[i] - l[i - 1]) * sign < -tolerance)
+            var value = sign * l[i];
+            if (value >= extremum)
             {
-                count++;
+                extremum = value;
+                armed = true;
+                continue;
+            }
+
+            if (extremum - value > tolerance)
+            {
+                if (armed)
+                {
+                    count++;
+                    armed = false;
+                }
+            }
+            else
+            {
+                armed = true;
             }
         }
 
