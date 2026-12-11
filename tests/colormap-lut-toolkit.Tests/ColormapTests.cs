@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using ColormapLutToolkit;
 
 namespace ColormapLutToolkit.Tests;
@@ -65,6 +66,38 @@ public class ColormapTests
         Assert.Equal("viridis_r", r.Name);
         Assert.Equal(Colormaps.Viridis.Map(0), r.Map(1));
         Assert.Equal("viridis", r.Reversed().Name);
+    }
+
+    [Fact]
+    public void Reversed_Twice_ReturnsOriginalInstance()
+    {
+        Assert.Same(Colormaps.Viridis, Colormaps.Viridis.Reversed().Reversed());
+    }
+
+    [Fact]
+    public void Reversed_IsCachedPerInstance()
+    {
+        var first = Colormaps.Magma.Reversed();
+        var second = Colormaps.Magma.Reversed();
+        Assert.Same(first, second);
+        Assert.Same(first.Lut, second.Lut);
+    }
+
+    [Fact]
+    public void Reversed_ConcurrentCalls_ReturnSingleInstance()
+    {
+        var map = ControlPointColormap.FromHex("tmp", ColormapKind.Sequential, "#000000", "#ffffff");
+        var results = new ConcurrentBag<Colormap>();
+        Parallel.For(0, 64, _ => results.Add(map.Reversed()));
+        Assert.Single(results.Distinct());
+    }
+
+    [Fact]
+    public void Reversed_OfSimulatedMap_StillUnwraps()
+    {
+        var s = CvdSimulator.Simulate(Colormaps.Turbo, CvdType.Deutan);
+        Assert.Same(s, s.Reversed().Reversed());
+        Assert.Equal("turbo-DEUTAN_r", s.Reversed().Name);
     }
 
     [Fact]

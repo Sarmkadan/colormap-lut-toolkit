@@ -11,6 +11,7 @@ public abstract class Colormap
     public const int DefaultLutSize = 4096;
 
     private Lut1D? _lut;
+    private Colormap? _reversed;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Colormap"/> class.
@@ -113,9 +114,27 @@ public abstract class Colormap
     }
 
     /// <summary>
-    /// Returns the same map traversed from 1 to 0.
+    /// Returns the same map traversed from 1 to 0. Reversing a reversed map returns the original instance.
     /// </summary>
-    public Colormap Reversed() => new ReversedColormap(this);
+    /// <remarks>
+    /// The reversed wrapper is cached per instance, so repeated calls return the same object and share its cached <see cref="Lut"/>. Thread-safe.
+    /// </remarks>
+    public Colormap Reversed()
+    {
+        if (this is ReversedColormap reversed)
+        {
+            return reversed.Inner;
+        }
+
+        var cached = Volatile.Read(ref _reversed);
+        if (cached is not null)
+        {
+            return cached;
+        }
+
+        Colormap created = new ReversedColormap(this);
+        return Interlocked.CompareExchange(ref _reversed, created, null) ?? created;
+    }
 
     /// <summary>
     /// Evaluates the map at <paramref name="t"/>, which is guaranteed to be in [0, 1].
@@ -125,6 +144,8 @@ public abstract class Colormap
     private sealed class ReversedColormap(Colormap inner)
         : Colormap(inner.Name.EndsWith("_r", StringComparison.Ordinal) ? inner.Name[..^2] : inner.Name + "_r", inner.Kind)
     {
+        internal Colormap Inner => inner;
+
         protected override Rgb Evaluate(double t) => inner.Evaluate(1 - t);
     }
 }
