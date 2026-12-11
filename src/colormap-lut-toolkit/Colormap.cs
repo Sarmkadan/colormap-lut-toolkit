@@ -10,6 +10,8 @@ public abstract class Colormap
     /// </summary>
     public const int DefaultLutSize = 4096;
 
+    private const int BulkChunkSize = 256;
+
     private Lut1D? _lut;
     private Colormap? _reversed;
 
@@ -83,10 +85,41 @@ public abstract class Colormap
 
     /// <summary>
     /// Maps a span of values in [<paramref name="min"/>, <paramref name="max"/>] to packed 0xAARRGGBB colours using a SIMD path over the cached LUT.
-    /// NaN values map to fully transparent black.
+    /// NaN values map to fully transparent black. Cyclic maps wrap finite values with the same rule as <see cref="Map(double)"/>; non-cyclic maps clamp.
     /// </summary>
-    public void Map(ReadOnlySpan<float> values, Span<uint> destination, float min = 0f, float max = 1f) =>
-        Lut.Map(values, destination, min, max);
+    /// <exception cref="ArgumentException">The destination is shorter than the source, or the range is empty or not finite.</exception>
+    public void Map(ReadOnlySpan<float> values, Span<uint> destination, float min = 0f, float max = 1f)
+    {
+        if (Kind != ColormapKind.Cyclic)
+        {
+            Lut.Map(values, destination, min, max);
+            return;
+        }
+
+        if (destination.Length < values.Length)
+        {
+            throw new ArgumentException("Destination is shorter than the source span.", nameof(destination));
+        }
+
+        if (!float.IsFinite(min) || !float.IsFinite(max) || max <= min)
+        {
+            throw new ArgumentException("The value range must be finite with max > min.", nameof(max));
+        }
+
+        var lo = (double)min;
+        var range = (double)max - lo;
+        Span<float> wrapped = stackalloc float[BulkChunkSize];
+        for (var offset = 0; offset < values.Length; offset += BulkChunkSize)
+        {
+            var count = Math.Min(BulkChunkSize, values.Length - offset);
+            for (var i = 0; i < count; i++)
+            {
+                wrapped[i] = WrapCyclic(((double)values[offset + i] - lo) / range);
+            }
+
+            Lut.Map(wrapped[..count], destination.Slice(offset, count), 0f, 1f);
+        }
+    }
 
     /// <summary>
     /// Builds a LUT with the given number of entries (typically 256 or 4096).
@@ -140,6 +173,25 @@ public abstract class Colormap
     /// Evaluates the map at <paramref name="t"/>, which is guaranteed to be in [0, 1].
     /// </summary>
     protected abstract Rgb Evaluate(double t);
+
+    private static float WrapCyclic(double t)
+    {
+        if (double.IsNaN(t))
+        {
+            return float.NaN;
+        }
+
+        if (double.IsFinite(t))
+        {
+            t -= Math.Floor(t);
+        }
+        else
+        {
+            t = Math.Clamp(t, 0, 1);
+        }
+
+        return (float)t;
+    }
 
     private sealed class ReversedColormap(Colormap inner)
         : Colormap(inner.Name.EndsWith("_r", StringComparison.Ordinal) ? inner.Name[..^2] : inner.Name + "_r", inner.Kind)
